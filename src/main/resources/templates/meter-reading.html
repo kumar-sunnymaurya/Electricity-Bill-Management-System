@@ -1,0 +1,482 @@
+﻿<!DOCTYPE html>
+<html lang="en" xmlns:th="http://www.thymeleaf.org">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Smart Meter Reading | TATA POWER-DDL Demo</title>
+
+    <script src="https://cdn.jsdelivr.net/npm/tesseract.js@5/dist/tesseract.min.js"></script>
+
+    <style>
+        * { box-sizing: border-box; }
+        body {
+            font-family: Arial, sans-serif;
+            background: #f1f5f9;
+            padding: 25px;
+            color: #172554;
+        }
+        .card {
+            max-width: 720px;
+            margin: 20px auto;
+            background: white;
+            padding: 28px;
+            border-radius: 16px;
+            box-shadow: 0 8px 30px rgba(15,23,42,.08);
+        }
+        h1 { margin-bottom: 6px; }
+        .subtitle { color: #64748b; margin-bottom: 24px; }
+        label {
+            display: block;
+            margin-top: 17px;
+            font-weight: 600;
+        }
+        input, select {
+            width: 100%;
+            padding: 12px;
+            margin-top: 7px;
+            border: 1px solid #cbd5e1;
+            border-radius: 8px;
+            font-size: 15px;
+        }
+        .upload-box {
+            margin-top: 10px;
+            padding: 22px;
+            border: 2px dashed #93b4e8;
+            border-radius: 12px;
+            background: #f8fbff;
+            text-align: center;
+        }
+        .upload-box input { border: 0; }
+        #preview {
+            display: none;
+            max-width: 100%;
+            max-height: 300px;
+            margin: 18px auto 0;
+            border-radius: 10px;
+        }
+        button, .back {
+            display: inline-block;
+            padding: 12px 18px;
+            border: 0;
+            border-radius: 8px;
+            text-decoration: none;
+            cursor: pointer;
+            font-weight: 600;
+            margin-top: 18px;
+        }
+        .primary { background: #155eef; color: white; width: 100%; }
+        .secondary { background: #e8efff; color: #155eef; width: 100%; }
+        .back { background: #e2e8f0; color: #1e293b; }
+        .error { color: #b91c1c; }
+        .status {
+            margin-top: 14px;
+            padding: 12px;
+            background: #eff6ff;
+            border-radius: 8px;
+            color: #1d4ed8;
+            display: none;
+        }
+        .hint { font-size: 13px; color: #64748b; margin-top: 8px; }
+        .result {
+            margin-top: 14px;
+            padding: 15px;
+            border-radius: 10px;
+            background: #f0fdf4;
+            border: 1px solid #bbf7d0;
+            display: none;
+        }
+        .result strong { color: #15803d; font-size: 22px; }
+        .error-box {
+            background: #fef2f2;
+            color: #b91c1c;
+            padding: 12px;
+            border-radius: 8px;
+            margin-top: 12px;
+            display: none;
+        }
+    </style>
+</head>
+<body>
+
+<div class="card">
+    <h1>Smart Meter Reading</h1>
+    <div class="subtitle">Upload a meter photo and detect the reading using OCR.</div>
+
+    <p class="error" th:if="${error}" th:text="${error}"></p>
+
+    <form th:action="@{/bills/generate}" method="post" id="billForm">
+
+        <label>Select Consumer</label>
+        <select name="consumerId" required>
+            <option value="">-- Select Consumer --</option>
+            <option th:each="c : ${consumers}"
+                    th:value="${c.id}"
+                    th:text="${c.name + ' - ' + c.meterNumber}">
+            </option>
+        </select>
+
+        <label>Previous Meter Reading</label>
+        <input type="number" id="previousReading" name="previousReading"
+               min="0" step="any" required>
+
+        <label>Meter Photo</label>
+        <div class="upload-box">
+            <strong>Capture or upload meter photo</strong>
+            <p class="hint">Keep the meter display clear, straight and well-lit.</p>
+            <input type="file" id="meterPhoto" accept="image/*" capture="environment">
+            <img id="preview" alt="Meter photo preview">
+        </div>
+
+        <button type="button" class="secondary" id="scanButton">
+            Scan Photo & Detect Reading
+        </button>
+
+        <div class="status" id="scanStatus"></div>
+        <div class="result" id="scanResult">
+            OCR detected reading: <strong id="detectedValue"></strong>
+            <div class="hint">Verify the reading below before generating the bill.</div>
+        </div>
+        <div class="error-box" id="scanError"></div>
+
+        <label>Current Meter Reading</label>
+        <input type="number" id="currentReading" name="currentReading"
+               min="0" step="any" required>
+        <div class="hint">Current reading will be detected from your meter photo. Verify the detected value.</div>
+
+<div id="billPreview" style="display:none;margin-top:18px;padding:18px;background:#eff6ff;border:1px solid #bfdbfe;border-radius:12px;">
+    <h3 style="margin-top:0;">Automatic Bill Calculation</h3>
+    <p>Previous Reading: <strong id="previewPrevious">0</strong></p>
+    <p>Current Reading: <strong id="previewCurrent">0</strong></p>
+    <p>Units Consumed: <strong id="previewUnits">0</strong></p>
+    <h2 style="color:#155eef;">Estimated Bill: <span id="previewAmount">₹0</span></h2>
+    <small>Includes ₹50 fixed charge. Final bill is generated using the server billing service.</small>
+</div>
+
+        <label>Bill Month</label>
+        <input type="month" name="billMonth" required>
+
+        <button type="submit" class="primary">
+            Calculate and Generate Bill
+        </button>
+    </form>
+
+    <a th:href="@{/}" class="back">Back to Dashboard</a>
+</div>
+
+<script>
+const photoInput = document.getElementById("meterPhoto");
+const preview = document.getElementById("preview");
+const scanButton = document.getElementById("scanButton");
+const scanStatus = document.getElementById("scanStatus");
+const scanResult = document.getElementById("scanResult");
+const scanError = document.getElementById("scanError");
+const currentReading = document.getElementById("currentReading");
+
+photoInput.addEventListener("change", function () {
+    const file = this.files[0];
+
+    scanResult.style.display = "none";
+    scanError.style.display = "none";
+    scanStatus.style.display = "none";
+
+    if (!file) {
+        preview.style.display = "none";
+        return;
+    }
+
+    if (!file.type.startsWith("image/")) {
+        showError("Please select a valid image file.");
+        this.value = "";
+        return;
+    }
+
+    preview.src = URL.createObjectURL(file);
+    preview.style.display = "block";
+});
+
+function showError(message) {
+    scanError.textContent = message;
+    scanError.style.display = "block";
+}
+
+async function prepareMeterImage(file) {
+    const imageUrl = URL.createObjectURL(file);
+
+    try {
+        const image = new Image();
+
+        await new Promise((resolve, reject) => {
+            image.onload = resolve;
+            image.onerror = reject;
+            image.src = imageUrl;
+        });
+
+        const w = image.naturalWidth;
+        const h = image.naturalHeight;
+
+        // Crop the central LCD display area.
+        const sx = Math.round(w * 0.04);
+        const sy = Math.round(h * 0.08);
+        const sw = Math.round(w * 0.92);
+        const sh = Math.round(h * 0.62);
+
+        const scale = 3;
+        const grayCanvas = document.createElement("canvas");
+        grayCanvas.width = sw * scale;
+        grayCanvas.height = sh * scale;
+
+        const ctx = grayCanvas.getContext("2d", {
+            willReadFrequently: true
+        });
+
+        ctx.imageSmoothingEnabled = true;
+        ctx.imageSmoothingQuality = "high";
+        ctx.drawImage(
+            image, sx, sy, sw, sh,
+            0, 0, grayCanvas.width, grayCanvas.height
+        );
+
+        const imageData = ctx.getImageData(
+            0, 0, grayCanvas.width, grayCanvas.height
+        );
+
+        const pixels = imageData.data;
+        const histogram = new Array(256).fill(0);
+
+        for (let i = 0; i < pixels.length; i += 4) {
+            const gray = Math.round(
+                0.299 * pixels[i] +
+                0.587 * pixels[i + 1] +
+                0.114 * pixels[i + 2]
+            );
+
+            pixels[i] = gray;
+            pixels[i + 1] = gray;
+            pixels[i + 2] = gray;
+            histogram[gray]++;
+        }
+
+        // Keep a grayscale version for the first OCR pass.
+        const binaryCanvas = document.createElement("canvas");
+        binaryCanvas.width = grayCanvas.width;
+        binaryCanvas.height = grayCanvas.height;
+
+        const binaryCtx = binaryCanvas.getContext("2d");
+        binaryCtx.putImageData(imageData, 0, 0);
+
+        // Create a separate high-contrast black-and-white version.
+        const binaryData = binaryCtx.getImageData(
+            0, 0, binaryCanvas.width, binaryCanvas.height
+        );
+
+        const p = binaryData.data;
+        const total = p.length / 4;
+        let sum = 0;
+
+        for (let i = 0; i < 256; i++) {
+            sum += i * histogram[i];
+        }
+
+        let sumB = 0;
+        let weightB = 0;
+        let maxVariance = 0;
+        let threshold = 145;
+
+        for (let i = 0; i < 256; i++) {
+            weightB += histogram[i];
+
+            if (weightB === 0) continue;
+
+            const weightF = total - weightB;
+            if (weightF === 0) break;
+
+            sumB += i * histogram[i];
+
+            const meanB = sumB / weightB;
+            const meanF = (sum - sumB) / weightF;
+            const variance = weightB * weightF *
+                Math.pow(meanB - meanF, 2);
+
+            if (variance > maxVariance) {
+                maxVariance = variance;
+                threshold = i;
+            }
+        }
+
+        for (let i = 0; i < p.length; i += 4) {
+            const value = p[i] < threshold ? 0 : 255;
+            p[i] = value;
+            p[i + 1] = value;
+            p[i + 2] = value;
+            p[i + 3] = 255;
+        }
+
+        binaryCtx.putImageData(binaryData, 0, 0);
+
+        return [grayCanvas, binaryCanvas];
+    } finally {
+        URL.revokeObjectURL(imageUrl);
+    }
+}
+scanButton.addEventListener("click", async function () {
+    const file = photoInput.files[0];
+
+    scanResult.style.display = "none";
+    scanError.style.display = "none";
+
+    if (!file) {
+        showError("Please capture or upload a meter photo first.");
+        return;
+    }
+
+    if (!window.Tesseract) {
+        showError("OCR library could not load. Check your internet connection and refresh the page.");
+        return;
+    }
+
+    scanButton.disabled = true;
+    scanButton.textContent = "Scanning image...";
+    scanStatus.style.display = "block";
+    scanStatus.textContent = "Reading digits from meter photo. Please wait.";
+
+    try {
+        scanStatus.textContent = "Preparing two image versions...";
+
+        const versions = await prepareMeterImage(file);
+
+        scanStatus.textContent = "Testing grayscale and enhanced OCR...";
+
+        const worker = await Tesseract.createWorker("eng");
+
+        try {
+            await worker.setParameters({
+                tessedit_char_whitelist: "0123456789",
+                tessedit_pageseg_mode: "7"
+            });
+
+            const results = [];
+
+            for (let i = 0; i < versions.length; i++) {
+                const result = await worker.recognize(versions[i]);
+                const text = result.data.text || "";
+                const digits = text.replace(/[^0-9]/g, "");
+
+                results.push({
+                    text: text,
+                    digits: digits,
+                    confidence: Number(result.data.confidence) || 0
+                });
+            }
+
+            const valid = results.filter(
+                item => item.digits.length >= 3 &&
+                        item.digits.length <= 8
+            );
+
+            if (valid.length === 0) {
+                throw new Error(
+                    "Both OCR passes failed. Grayscale: [" +
+                    results[0].text + "] Confidence: " +
+                    results[0].confidence +
+                    " | Enhanced: [" + results[1].text +
+                    "] Confidence: " + results[1].confidence
+                );
+            }
+
+            valid.sort((a, b) => b.confidence - a.confidence);
+            const best = valid[0];
+            const reading = Number(best.digits);
+
+            if (!Number.isSafeInteger(reading)) {
+                throw new Error("Invalid numeric reading detected.");
+            }
+
+            currentReading.value = reading;
+            currentReading.dispatchEvent(new Event("input", {
+                bubbles: true
+            }));
+
+            document.getElementById("detectedValue").textContent =
+                best.digits;
+
+            scanResult.style.display = "block";
+            scanStatus.textContent =
+                "OCR detected " + best.digits +
+                " (confidence " + best.confidence.toFixed(1) +
+                "). Please verify the reading manually.";
+        } finally {
+            await worker.terminate();
+        }
+    } catch (error) {
+        showError(error.message || "Could not scan this image. Please enter the reading manually.");
+        scanStatus.style.display = "none";
+    } finally {
+        scanButton.disabled = false;
+        scanButton.textContent = "Scan Photo & Detect Reading";
+    }
+});
+
+const previousReading = document.getElementById("previousReading");
+const billPreview = document.getElementById("billPreview");
+
+function calculateBillPreview() {
+    const previous = Number(previousReading.value);
+    const current = Number(currentReading.value);
+
+    if (
+        previousReading.value.trim() === "" ||
+        currentReading.value.trim() === "" ||
+        !Number.isFinite(previous) ||
+        !Number.isFinite(current) ||
+        previous < 0 ||
+        current < previous
+    ) {
+        billPreview.style.display = "none";
+        return;
+    }
+
+    const units = current - previous;
+    let amount = 50;
+
+    if (units <= 100) {
+        amount += units * 3;
+    } else if (units <= 200) {
+        amount += 100 * 3 + (units - 100) * 5;
+    } else {
+        amount += 100 * 3 + 100 * 5 + (units - 200) * 7;
+    }
+
+    document.getElementById("previewPrevious").textContent = previous;
+    document.getElementById("previewCurrent").textContent = current;
+    document.getElementById("previewUnits").textContent = units;
+    document.getElementById("previewAmount").textContent =
+        "₹" + amount.toFixed(2);
+
+    billPreview.style.display = "block";
+}
+
+previousReading.addEventListener("input", calculateBillPreview);
+currentReading.addEventListener("input", calculateBillPreview);
+
+// Recalculate automatically when OCR fills Current Reading.
+const originalCurrentReadingSetter = Object.getOwnPropertyDescriptor(
+    HTMLInputElement.prototype, "value"
+).set;
+
+Object.defineProperty(currentReading, "value", {
+    set(value) {
+        originalCurrentReadingSetter.call(this, value);
+        calculateBillPreview();
+    },
+    get() {
+        return HTMLInputElement.prototype.value.call
+            ? HTMLInputElement.prototype.value.call(this)
+            : this.getAttribute("value") || "";
+    }
+});</script>
+
+</body>
+</html>
+
+
+

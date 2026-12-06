@@ -1,0 +1,304 @@
+
+<!DOCTYPE html>
+<html lang="en" xmlns:th="http://www.thymeleaf.org">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+
+    <title>Reports | Electricity Management System</title>
+
+    <link rel="stylesheet" th:href="@{/css/dashboard.css}">
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css"
+          rel="stylesheet">
+
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+
+    <style>
+        body {
+            background: #f3f6fb;
+            font-family: Arial, sans-serif;
+        }
+
+        .reports-container {
+            max-width: 1200px;
+            margin: 35px auto;
+            padding: 20px;
+        }
+
+        .report-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            flex-wrap: wrap;
+            gap: 15px;
+            margin-bottom: 30px;
+        }
+
+        .report-header h2 {
+            color: #142b4a;
+            font-weight: 700;
+        }
+
+        .report-header p {
+            color: #718096;
+            margin-bottom: 0;
+        }
+
+        .header-actions {
+            display: flex;
+            gap: 10px;
+            flex-wrap: wrap;
+        }
+
+        .back-btn,
+        .export-btn {
+            color: white;
+            padding: 10px 18px;
+            border-radius: 8px;
+            text-decoration: none;
+            display: inline-flex;
+            align-items: center;
+            gap: 7px;
+            font-weight: 600;
+            transition: 0.2s;
+        }
+
+        .back-btn {
+            background: #087f8c;
+        }
+
+        .back-btn:hover {
+            background: #066570;
+            color: white;
+        }
+
+        .export-btn {
+            background: #168653;
+        }
+
+        .export-btn:hover {
+            background: #106b41;
+            color: white;
+        }
+
+        .report-card {
+            background: white;
+            border-radius: 14px;
+            padding: 24px;
+            box-shadow: 0 5px 20px rgba(20, 43, 74, 0.06);
+            height: 100%;
+            border: 1px solid #e8edf4;
+        }
+
+        .report-card h6 {
+            color: #718096;
+            font-size: 14px;
+            margin-bottom: 12px;
+        }
+
+        .report-card h3 {
+            color: #142b4a;
+            font-weight: 700;
+            margin: 0;
+        }
+
+        .report-section {
+            background: white;
+            border-radius: 14px;
+            padding: 25px;
+            margin-top: 25px;
+            box-shadow: 0 5px 20px rgba(20, 43, 74, 0.06);
+            border: 1px solid #e8edf4;
+        }
+
+        .report-section h5 {
+            color: #142b4a;
+            font-weight: 700;
+            margin-bottom: 20px;
+        }
+
+        .chart-container {
+            max-width: 650px;
+            height: 330px;
+            margin: auto;
+        }
+
+        .report-footer {
+            text-align: center;
+            color: #8a94a6;
+            margin-top: 30px;
+            font-size: 13px;
+        }
+
+        @media (max-width: 576px) {
+            .reports-container {
+                margin: 15px auto;
+                padding: 12px;
+            }
+
+            .header-actions {
+                width: 100%;
+            }
+
+            .header-actions a {
+                flex: 1;
+                justify-content: center;
+            }
+        }
+    </style>
+</head>
+
+<body>
+
+<div class="reports-container">
+
+    <!-- Header -->
+    <div class="report-header">
+        <div>
+            <h2>Reports & Analytics</h2>
+            <p>Electricity billing performance overview</p>
+        </div>
+
+        <div class="header-actions">
+
+            <!-- Export CSV Button -->
+            <a th:href="@{/reports/export}" class="export-btn">
+                ↓ Export CSV
+            </a>
+
+            <!-- Back to Dashboard -->
+            <a th:href="@{/}" class="back-btn">
+                ← Back to Dashboard
+            </a>
+
+        </div>
+    </div>
+
+    <!-- Statistics Cards -->
+    <div class="row g-4">
+
+        <div class="col-md-6 col-lg-3">
+            <div class="report-card">
+                <h6>Total Consumers</h6>
+                <h3 th:text="${consumerCount}">0</h3>
+            </div>
+        </div>
+
+        <div class="col-md-6 col-lg-3">
+            <div class="report-card">
+                <h6>Total Bills</h6>
+                <h3 th:text="${billCount}">0</h3>
+            </div>
+        </div>
+
+        <div class="col-md-6 col-lg-3">
+            <div class="report-card">
+                <h6>Paid Bills</h6>
+                <h3 th:text="${paidBillCount}">0</h3>
+            </div>
+        </div>
+
+        <div class="col-md-6 col-lg-3">
+            <div class="report-card">
+                <h6>Pending Bills</h6>
+                <h3 th:text="${pendingBillCount}">0</h3>
+            </div>
+        </div>
+
+    </div>
+
+    <!-- Amount Summary -->
+    <div class="row g-4 mt-1">
+
+        <div class="col-md-4">
+            <div class="report-card">
+                <h6>Total Billed Amount</h6>
+                <h3>
+                    ₹<span th:text="${totalBilledAmount}">0</span>
+                </h3>
+            </div>
+        </div>
+
+        <div class="col-md-4">
+            <div class="report-card">
+                <h6>Total Paid Amount</h6>
+                <h3 style="color: #079669;">
+                    ₹<span th:text="${totalPaidAmount}">0</span>
+                </h3>
+            </div>
+        </div>
+
+        <div class="col-md-4">
+            <div class="report-card">
+                <h6>Total Pending Amount</h6>
+                <h3 style="color: #dc6b35;">
+                    ₹<span th:text="${totalPendingAmount}">0</span>
+                </h3>
+            </div>
+        </div>
+
+    </div>
+
+    <!-- Payment Chart -->
+    <div class="report-section">
+        <h5>Payment Collection Analysis</h5>
+
+        <div class="chart-container">
+            <canvas id="paymentChart"></canvas>
+        </div>
+    </div>
+
+    <!-- Footer -->
+    <div class="report-footer">
+        Electricity Bill Management System | Reports & Analytics
+    </div>
+
+</div>
+
+<!-- Chart.js -->
+<script th:inline="javascript">
+
+    const paidAmount = Number([[${totalPaidAmount}]]) || 0;
+    const pendingAmount = Number([[${totalPendingAmount}]]) || 0;
+
+    const ctx = document.getElementById('paymentChart');
+
+    new Chart(ctx, {
+        type: 'doughnut',
+
+        data: {
+            labels: ['Paid Amount', 'Pending Amount'],
+
+            datasets: [{
+                data: [paidAmount, pendingAmount],
+                backgroundColor: ['#079669', '#e58a42'],
+                borderWidth: 0,
+                hoverOffset: 8
+            }]
+        },
+
+        options: {
+            responsive: true,
+            maintainAspectRatio: false,
+
+            plugins: {
+                legend: {
+                    position: 'bottom'
+                },
+
+                tooltip: {
+                    callbacks: {
+                        label: function(context) {
+                            return context.label + ': ₹' +
+                                Number(context.raw).toLocaleString('en-IN');
+                        }
+                    }
+                }
+            }
+        }
+    });
+
+</script>
+
+</body>
+</html>

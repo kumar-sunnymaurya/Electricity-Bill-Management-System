@@ -1,0 +1,191 @@
+
+<!DOCTYPE html>
+<html lang="en" xmlns:th="http://www.thymeleaf.org">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Electricity Bill History</title>
+
+    <style>
+        body {
+            font-family: Arial, sans-serif;
+            background: #f1f5f9;
+            padding: 25px;
+        }
+
+        .container {
+            max-width: 1100px;
+            margin: auto;
+            background: white;
+            padding: 24px;
+            border-radius: 12px;
+        }
+
+        h1 {
+            color: #123b70;
+        }
+
+        .table-wrap {
+            overflow-x: auto;
+        }
+
+        table {
+            width: 100%;
+            border-collapse: collapse;
+            margin-top: 20px;
+        }
+
+        th, td {
+            text-align: left;
+            padding: 12px;
+            border-bottom: 1px solid #e2e8f0;
+        }
+
+        th {
+            background: #eaf1ff;
+        }
+
+        .paid {
+            color: #15803d;
+            font-weight: bold;
+        }
+
+        .unpaid {
+            color: #b91c1c;
+            font-weight: bold;
+        }
+
+        button, .link {
+            display: inline-block;
+            padding: 8px 12px;
+            background: #155eef;
+            color: white;
+            border: 0;
+            border-radius: 5px;
+            text-decoration: none;
+            cursor: pointer;
+            margin: 3px;
+        }
+
+        .download {
+            background: #15803d;
+        }
+
+        .message {
+            color: #15803d;
+        }
+
+        .error {
+            color: #b91c1c;
+        }
+
+        .action-buttons {
+            min-width: 150px;
+        }
+    </style>
+</head>
+
+<body>
+<div class="container">
+
+    <h1>Electricity Bill History</h1>
+
+    <p class="message" th:if="${message}" th:text="${message}"></p>
+    <p class="error" th:if="${error}" th:text="${error}"></p>
+
+    <a class="link" th:href="@{/}">Dashboard</a>
+    <a class="link" th:href="@{/meter-reading}">Generate New Bill</a>
+
+    <div class="table-wrap">
+        <table>
+            <thead>
+            <tr>
+                <th>Bill ID</th>
+                <th>Consumer</th>
+                <th>Meter No.</th>
+                <th>Month</th>
+                <th>Previous</th>
+                <th>Current</th>
+                <th>Units</th>
+                <th>Amount</th>
+                <th>Status</th>
+                <th>Payment Mode</th>
+                <th>Payment Date &amp; Time</th>
+                <th>Transaction Reference</th>
+                <th>Action</th>
+            </tr>
+            </thead>
+
+            <tbody>
+            <tr th:each="bill : ${bills}">
+                <td th:text="${bill.id}"></td>
+                <td th:text="${bill.consumer.name}"></td>
+                <td th:text="${bill.consumer.meterNumber}"></td>
+                <td th:text="${bill.billMonth}"></td>
+                <td th:text="${bill.previousReading}"></td>
+                <td th:text="${bill.currentReading}"></td>
+                <td th:text="${bill.unitsConsumed}"></td>
+
+                <td th:text="${'₹' + #numbers.formatDecimal(bill.amount, 1, 2)}"></td>
+
+                <td>
+                    <span
+                        th:text="${bill.paymentStatus}"
+                        th:class="${bill.paymentStatus == 'PAID' ? 'paid' : 'unpaid'}">
+                    </span>
+                </td>
+                <td th:text="${bill.paymentMode != null ? bill.paymentMode : '-'}"></td>
+                <td th:text="${bill.paymentDate != null ? #temporals.format(bill.paymentDate, 'dd-MM-yyyy HH:mm') : '-'}"></td>
+                <td th:text="${bill.transactionReference != null ? bill.transactionReference : '-'}"></td>
+
+                <td class="action-buttons">
+
+                    <!-- Download PDF button: har bill ke liye -->
+                    <a class="link download"
+                       th:href="@{/bills/{id}/pdf(id=${bill.id})}">
+                        Download PDF
+                    </a>
+
+                    <a class="link download"
+   th:if="${bill.paymentStatus == 'PAID'}"
+   th:href="@{/bills/{id}/receipt(id=${bill.id})}">
+    Download Receipt
+</a>
+
+                    <!-- Payment form -->
+                    <form th:if="${bill.paymentStatus != 'PAID'}"
+                          th:action="@{/bills/{id}/pay(id=${bill.id})}"
+                          method="post">
+
+                        <label>Payment Mode</label>
+                        <select name="paymentMode" required>
+                            <option value="">Select Mode</option>
+                            <option value="CASH">Cash</option>
+                            <option value="UPI">UPI</option>
+                            <option value="BANK_TRANSFER">Bank Transfer</option>
+                        </select>
+
+                        <label>Transaction / Reference ID</label>
+                        <input type="text"
+                               name="transactionReference"
+                               placeholder="Enter transaction ID (optional for Cash)">
+
+                        <button type="submit">Record Payment</button>
+                    </form>
+
+                    <span th:if="${bill.paymentStatus == 'PAID'}">
+                        Completed
+                    </span>
+
+                </td>
+            </tr>
+
+            <tr th:if="${#lists.isEmpty(bills)}">
+                <td colspan="13">No bills generated yet.</td>
+            </tr>
+            </tbody>
+        </table>
+    </div>
+</div>
+</body>
+</html>

@@ -1,0 +1,563 @@
+<!DOCTYPE html>
+<html lang="en" xmlns:th="http://www.thymeleaf.org">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>VoltCare | Electricity Management</title>
+
+    <!-- Bootstrap -->
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css"
+          rel="stylesheet">
+
+    <!-- Font Awesome -->
+    <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.7.2/css/all.min.css"
+          rel="stylesheet">
+
+    <link rel="stylesheet" th:href="@{/css/dashboard.css}">
+    <!-- Chart.js -->
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+
+    
+</head>
+
+<body>
+
+<!-- SIDEBAR -->
+<aside class="sidebar">
+    <a th:href="@{/}" class="brand">
+        <div class="brand-icon">
+            <i class="fa-solid fa-bolt"></i>
+        </div>
+        <div>
+            <div class="brand-name">VoltCare</div>
+            <div class="brand-sub">Electricity Management</div>
+        </div>
+    </a>
+
+    <div class="nav-label">MAIN MENU</div>
+
+    <nav>
+        <a th:href="@{/}" class="nav-link-custom active">
+            <i class="fa-solid fa-house"></i> Dashboard
+        </a>
+
+        <a th:href="@{/consumers/new}" class="nav-link-custom">
+            <i class="fa-solid fa-users"></i> Register Consumer
+        </a>
+
+        <a th:href="@{/consumers/search}" class="nav-link-custom">
+            <i class="fa-solid fa-magnifying-glass"></i> Search Consumers
+        </a>
+
+        <a th:href="@{/meter-reading}" class="nav-link-custom">
+            <i class="fa-solid fa-gauge"></i> Meter Reading
+        </a>
+
+        <a th:href="@{/bills}" class="nav-link-custom">
+            <i class="fa-solid fa-file-invoice"></i> Bills
+        </a>
+
+        <a th:href="@{/bills#payments}" class="nav-link-custom">
+            <i class="fa-solid fa-credit-card"></i> Payments
+        </a>
+
+        <a th:href="@{/reports}" class="nav-link-custom">
+            <i class="fa-solid fa-chart-column"></i> Reports
+        </a>
+
+        <a th:href="@{/settings}" class="nav-link-custom">
+            <i class="fa-solid fa-gear"></i> Settings
+        </a>
+    </nav>
+
+    <div class="sidebar-bottom">
+        <i class="fa-solid fa-circle-check text-success me-2"></i>
+        Electricity Management System
+        <div class="mt-2">Spring Boot + MySQL</div>
+    </div>
+</aside>
+
+<!-- MAIN CONTENT -->
+<main class="main">
+
+    <!-- TOP BAR -->
+    <header class="topbar">
+        <div>
+            <div class="page-title">TATA POWER-DDL</div>
+            <div class="subtitle">
+                Electricity Distribution Management Portal | Delhi
+            </div>
+        </div>
+
+        <div class="profile">
+            <div class="avatar">
+                <i class="fa-solid fa-user"></i>
+            </div>
+            <div class="profile-text">
+                <div class="fw-bold" style="font-size:13px;">Administrator</div>
+                <div class="text-secondary" style="font-size:11px;">TATA POWER-DDL</div>
+            </div>
+        </div>
+    </header>
+
+    <!-- FLASH MESSAGES -->
+    <div th:if="${message}" class="alert alert-success alert-dismissible fade show">
+        <span th:text="${message}">Operation completed successfully.</span>
+        <button type="button" class="btn-close" data-bs-dismiss="alert"></button>
+    </div>
+
+    <div th:if="${error}" class="alert alert-danger alert-dismissible fade show">
+        <span th:text="${error}">An error occurred.</span>
+        <button type="button" class="btn-close" data-bs-dismiss="alert"></button>
+    </div>
+
+    <!-- WELCOME BANNER -->
+    <section class="welcome">
+        <h2>Welcome to TATA POWER-DDL!</h2>
+        <p>
+            Manage electricity consumers, record meter readings and generate bills
+            from one dashboard.
+        </p>
+
+        <a th:href="@{/consumers/new}" class="btn-white">
+            <i class="fa-solid fa-plus me-2"></i>Register Consumer
+        </a>
+
+        <i class="fa-solid fa-bolt welcome-icon"></i>
+    </section>
+
+    <!-- DATABASE STATISTICS -->
+    <div class="section-heading">
+        <h5>Overview</h5>
+    </div>
+
+    <div class="row g-3">
+
+        <!-- Total Consumers -->
+        <div class="col-6 col-xl-3">
+            <div class="stat-card">
+                <div class="stat-top">
+                    <div class="stat-icon purple">
+                        <i class="fa-solid fa-users"></i>
+                    </div>
+                </div>
+
+                <div class="stat-label">Total Consumers</div>
+                <div class="stat-value"
+                     th:text="${consumerCount}">0</div>
+                <div class="stat-note">Registered consumers</div>
+            </div>
+        </div>
+<!-- Active Consumers -->
+<div class="col-6 col-xl-3">
+    <div class="stat-card">
+        <div class="stat-top">
+            <div class="stat-icon green">
+                <i class="fa-solid fa-user-check"></i>
+            </div>
+        </div>
+        <div class="stat-label">Active Consumers</div>
+        <div class="stat-value" th:text="${activeConsumerCount}">0</div>
+        <div class="stat-note">Currently active consumers</div>
+    </div>
+</div>
+
+<!-- Inactive Consumers -->
+<div class="col-6 col-xl-3">
+    <div class="stat-card">
+        <div class="stat-top">
+            <div class="stat-icon orange">
+                <i class="fa-solid fa-user-slash"></i>
+            </div>
+        </div>
+        <div class="stat-label">Inactive Consumers</div>
+        <div class="stat-value" th:text="${inactiveConsumerCount}">0</div>
+        <div class="stat-note">Deactivated consumers</div>
+    </div>
+</div>
+        <!-- Total Collection -->
+        <div class="col-6 col-xl-3">
+            <div class="stat-card">
+                <div class="stat-top">
+                    <div class="stat-icon green">
+                        <i class="fa-solid fa-indian-rupee-sign"></i>
+                    </div>
+                </div>
+
+                <div class="stat-label">Total Collection</div>
+                <div class="stat-value"
+                     th:text="${'&#8377;' + #numbers.formatDecimal(totalPaidAmount == null ? 0 : totalPaidAmount, 1, 2)}">
+                    &#8377;0.00
+                </div>
+                <div class="stat-note">Recorded paid amount</div>
+            </div>
+        </div>
+
+        <!-- Pending Bills -->
+        <div class="col-6 col-xl-3">
+            <div class="stat-card">
+                <div class="stat-top">
+                    <div class="stat-icon orange">
+                        <i class="fa-solid fa-clock"></i>
+                    </div>
+                </div>
+
+                <div class="stat-label">Pending Bills</div>
+                <div class="stat-value"
+                     th:text="${pendingBillCount}">0</div>
+                <div class="stat-note">Awaiting payment</div>
+            </div>
+        </div>
+
+        <!-- Total Bills -->
+        <div class="col-6 col-xl-3">
+            <div class="stat-card">
+                <div class="stat-top">
+                    <div class="stat-icon blue">
+                        <i class="fa-solid fa-file-invoice"></i>
+                    </div>
+                </div>
+
+                <div class="stat-label">Bills Generated</div>
+                <div class="stat-value"
+                     th:text="${billCount}">0</div>
+                <div class="stat-note">Total bill records</div>
+            </div>
+        </div>
+    </div>
+
+    <!-- CHARTS -->
+    <div class="section-heading">
+        <h5>Analytics & Insights</h5>
+    </div>
+
+    <div class="row g-3">
+        <div class="col-lg-8">
+            <section class="panel">
+                <div class="panel-heading">
+                    <div>
+                        <h6>Billing Summary</h6>
+                        <small>Actual values from your database</small>
+                    </div>
+                </div>
+
+                <div class="chart-wrap">
+                    <canvas id="collectionChart"></canvas>
+                </div>
+            </section>
+        </div>
+
+        <div class="col-lg-4">
+            <section class="panel">
+                <div class="panel-heading">
+                    <div>
+                        <h6>Payment Status</h6>
+                        <small>Paid vs pending bills</small>
+                    </div>
+                </div>
+
+                <div class="chart-wrap">
+                    <canvas id="paymentChart"></canvas>
+                </div>
+            </section>
+        </div>
+    </div>
+
+    <!-- QUICK ACTIONS -->
+    <div class="section-heading">
+        <h5>Quick Actions</h5>
+    </div>
+
+    <div class="row g-3">
+
+        <div class="col-sm-6 col-xl-3">
+            <a th:href="@{/consumers/new}" class="quick-action">
+                <div class="stat-icon purple">
+                    <i class="fa-solid fa-user-plus"></i>
+                </div>
+                <div>
+                    <strong>Register Consumer</strong>
+                    <small>Add a new consumer</small>
+                </div>
+            </a>
+        </div>
+
+        <div class="col-sm-6 col-xl-3">
+            <a th:href="@{/meter-reading}" class="quick-action">
+                <div class="stat-icon blue">
+                    <i class="fa-solid fa-gauge"></i>
+                </div>
+                <div>
+                    <strong>Meter Reading</strong>
+                    <small>Enter meter readings</small>
+                </div>
+            </a>
+        </div>
+
+        <div class="col-sm-6 col-xl-3">
+            <a th:href="@{/bills}" class="quick-action">
+                <div class="stat-icon orange">
+                    <i class="fa-solid fa-file-invoice-dollar"></i>
+                </div>
+                <div>
+                    <strong>Manage Bills</strong>
+                    <small>View and pay bills</small>
+                </div>
+            </a>
+        </div>
+
+        <div class="col-sm-6 col-xl-3">
+            <a th:href="@{/reports}" class="quick-action">
+                <div class="stat-icon green">
+                    <i class="fa-solid fa-chart-column"></i>
+                </div>
+                <div>
+                    <strong>View Reports</strong>
+                    <small>Billing reports</small>
+                </div>
+            </a>
+        </div>
+    </div>
+
+    <!-- RECENT BILLS -->
+    <div class="section-heading">
+        <h5>Recent Bills</h5>
+        <a th:href="@{/bills}" class="text-secondary" style="font-size:12px;">
+            View All Bills <i class="fa-solid fa-arrow-right ms-1"></i>
+        </a>
+    </div>
+
+    <section class="panel p-0 overflow-hidden">
+        <div class="table-responsive">
+            <table class="table table-hover">
+                <thead>
+                <tr>
+                    <th>Consumer</th>
+                    <th>Bill Number</th>
+                    <th>Units</th>
+                    <th>Amount</th>
+                    <th>Status</th>
+                    <th>Action</th>
+                </tr>
+                </thead>
+
+                <tbody>
+                <tr th:each="bill : ${bills}">
+                    <td>
+                        <span class="consumer-avatar">
+                            <i class="fa-solid fa-user"></i>
+                        </span>
+                        <span th:text="${bill.consumer != null ? bill.consumer.name : 'Unknown consumer'}">
+                            Consumer Name
+                        </span>
+                    </td>
+
+                    <td>
+                        <a th:href="@{/bills/{id}/pdf(id=${bill.id})}"
+                           th:text="${'BILL-' + bill.id}">
+                            BILL-1
+                        </a>
+                    </td>
+
+                    <td th:text="${bill.unitsConsumed}">0</td>
+
+                    <td th:text="${'&#8377;' + #numbers.formatDecimal(bill.amount, 1, 2)}">
+                        &#8377;0.00
+                    </td>
+
+                    <td>
+                        <span class="badge"
+                              th:classappend="${#strings.equalsIgnoreCase(bill.paymentStatus, 'PAID')} ? ' text-bg-success' : ' text-bg-warning'"
+                              th:text="${bill.paymentStatus}">
+                            UNPAID
+                        </span>
+                    </td>
+
+                    <td>
+                        <a class="btn btn-sm btn-outline-primary"
+                           th:href="@{/bills/{id}/pdf(id=${bill.id})}"
+                           title="Download PDF">
+                            <i class="fa-solid fa-download"></i>
+                        </a>
+                    </td>
+                </tr>
+
+                <tr th:if="${#lists.isEmpty(bills)}">
+                    <td colspan="6" class="text-center py-4 text-secondary">
+                        <i class="fa-solid fa-database me-2"></i>
+                        No bills found. Generate your first bill to see it here.
+                    </td>
+                </tr>
+                </tbody>
+            </table>
+        </div>
+    </section>
+
+    <footer class="footer">
+        VoltCare Electricity Management System Ã‚Â· Spring Boot & MySQL
+    </footer>
+
+</main>
+
+<!-- Bootstrap JavaScript -->
+<script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js"></script>
+
+<!-- Database-powered Charts -->
+<script th:inline="javascript">
+    document.addEventListener("DOMContentLoaded", function () {
+
+        const chartText = "#7b8498";
+        const gridColor = "#edf0f6";
+
+        const totalBilled =
+            Number(/*[[${totalBilledAmount}]]*/ 0) || 0;
+
+        const totalPaid =
+            Number(/*[[${totalPaidAmount}]]*/ 0) || 0;
+
+        const totalPending =
+            Number(/*[[${totalPendingAmount}]]*/ 0) || 0;
+
+        const paidCount =
+            Number(/*[[${paidBillCount}]]*/ 0) || 0;
+
+        const pendingCount =
+            Number(/*[[${pendingBillCount}]]*/ 0) || 0;
+
+        // Billing summary chart
+        const collectionCanvas = document.getElementById("collectionChart");
+
+        if (collectionCanvas && window.Chart) {
+            new Chart(collectionCanvas, {
+                type: "bar",
+
+                data: {
+                    labels: [
+                        "Total Billed",
+                        "Collected",
+                        "Pending Amount"
+                    ],
+
+                    datasets: [{
+                        label: "Amount (&#8377;)",
+                        data: [
+                            totalBilled,
+                            totalPaid,
+                            totalPending
+                        ],
+                        backgroundColor: [
+                            "#5b52dc",
+                            "#16a777",
+                            "#f5a623"
+                        ],
+                        borderRadius: 7
+                    }]
+                },
+
+                options: {
+                    maintainAspectRatio: false,
+                    responsive: true,
+
+                    plugins: {
+                        legend: {
+                            display: false
+                        }
+                    },
+
+                    scales: {
+                        y: {
+                            beginAtZero: true,
+                            ticks: {
+                                color: chartText,
+                                callback: function(value) {
+                                    return "&#8377;" +
+                                        Number(value).toLocaleString("en-IN");
+                                }
+                            },
+                            grid: {
+                                color: gridColor
+                            }
+                        },
+
+                        x: {
+                            ticks: {
+                                color: chartText
+                            },
+                            grid: {
+                                display: false
+                            }
+                        }
+                    }
+                }
+            });
+
+            // Payment status chart
+            const paymentCanvas = document.getElementById("paymentChart");
+
+            if (paymentCanvas) {
+                new Chart(paymentCanvas, {
+                    type: "doughnut",
+
+                    data: {
+                        labels: ["Paid", "Pending"],
+
+                        datasets: [{
+                            data: [
+                                paidCount,
+                                pendingCount
+                            ],
+
+                            backgroundColor: [
+                                "#16a777",
+                                "#f5a623"
+                            ],
+
+                            borderWidth: 0,
+                            hoverOffset: 6
+                        }]
+                    },
+
+                    options: {
+                        maintainAspectRatio: false,
+                        responsive: true,
+                        cutout: "72%",
+
+                        plugins: {
+                            legend: {
+                                position: "bottom",
+
+                                labels: {
+                                    usePointStyle: true,
+                                    pointStyle: "circle",
+                                    padding: 18,
+                                    color: chartText,
+                                    font: {
+                                        size: 11
+                                    }
+                                }
+                            }
+                        }
+                    }
+                });
+            }
+        }
+    });
+</script>
+<form th:action="@{/logout}" method="post">
+    <button type="submit" class="btn btn-danger">
+        <i class="fas fa-sign-out-alt"></i> Logout
+    </button>
+</form>
+
+<form th:action="@{/logout}" method="post"
+      style="position:fixed; top:20px; right:25px; z-index:99999;">
+    <button type="submit"
+            style="background:#dc3545; color:white; border:none;
+                   padding:12px 22px; border-radius:8px;
+                   font-weight:bold; cursor:pointer;">
+        Logout
+    </button>
+</form>
+
+</body>
+</html>

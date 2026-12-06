@@ -1,0 +1,69 @@
+HELP.md
+target/
+.mvn/wrapper/maven-wrapper.jar
+!**/src/main/**/target/
+!**/src/test/**/target/
+
+### STS ###
+.apt_generated
+.classpath
+.factorypath
+.project
+.settings
+.springBeans
+.sts4-cache
+
+### IntelliJ IDEA ###
+.idea
+*.iws
+*.iml
+*.ipr
+
+### NetBeans ###
+/nbproject/private/
+/nbbuild/
+/dist/
+/nbdist/
+/.nb-gradle/
+build/
+!**/src/main/**/build/
+!**/src/test/**/build/
+
+### VS Code ###
+.vscode/
+
+# Sensitive configuration
+application.properties
+**/application.properties
+.env
+.env.*
+!.env.example
+
+# Build output
+target/
+build/
+
+# IDE files
+.vscode/
+.idea/
+
+# Logs
+*.log
+
+# Project backups
+*-backup*
+*backup*
+ui-backup-*/
+java-backup/
+
+# Temporary files
+*.tmp
+*.bak
+
+
+# Temporary HTML backups and generated files
+meter-reading-before-*.html
+effective-pom.xml
+
+
+src/main/java/com/sunny/electricity_management/electricity_management/

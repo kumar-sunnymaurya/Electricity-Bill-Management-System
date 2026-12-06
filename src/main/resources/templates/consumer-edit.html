@@ -1,0 +1,313 @@
+
+<!DOCTYPE html>
+<html lang="en" xmlns:th="http://www.thymeleaf.org">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+
+    <title>Consumer Management | Electricity Management</title>
+
+    <style>
+        * {
+            box-sizing: border-box;
+        }
+
+        body {
+            margin: 0;
+            padding: 30px 16px;
+            font-family: Arial, sans-serif;
+            background: #f1f5f9;
+            color: #172b4d;
+        }
+
+        .container {
+            max-width: 1100px;
+            margin: auto;
+            background: white;
+            padding: 30px;
+            border-radius: 16px;
+            box-shadow: 0 8px 30px rgba(15, 23, 42, 0.07);
+        }
+
+        .header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            flex-wrap: wrap;
+            gap: 15px;
+            margin-bottom: 25px;
+        }
+
+        h1 {
+            margin: 0;
+            color: #183b66;
+            font-size: 28px;
+        }
+
+        .subtitle {
+            color: #64748b;
+            margin-top: 8px;
+        }
+
+        .search-form {
+            display: flex;
+            gap: 10px;
+            margin: 25px 0;
+        }
+
+        .search-form input {
+            flex: 1;
+            min-width: 0;
+            padding: 13px 15px;
+            border: 1px solid #cbd5e1;
+            border-radius: 8px;
+            font-size: 15px;
+        }
+
+        button, .btn {
+            border: none;
+            border-radius: 8px;
+            padding: 12px 18px;
+            font-size: 14px;
+            cursor: pointer;
+            text-decoration: none;
+            display: inline-block;
+            text-align: center;
+        }
+
+        .search-btn {
+            background: #087f8c;
+            color: white;
+        }
+
+        .search-btn:hover {
+            background: #066873;
+        }
+
+        .edit-btn {
+            background: #e0f2fe;
+            color: #0369a1;
+            font-weight: 600;
+        }
+
+        .edit-btn:hover {
+            background: #bae6fd;
+        }
+
+        .back-btn {
+            background: #183b66;
+            color: white;
+        }
+
+        .back-btn:hover {
+            background: #102b4c;
+        }
+
+        .message {
+            padding: 13px;
+            border-radius: 8px;
+            margin: 15px 0;
+        }
+
+        .success {
+            color: #166534;
+            background: #dcfce7;
+        }
+
+        .error {
+            color: #991b1b;
+            background: #fee2e2;
+        }
+
+        .table-wrapper {
+            width: 100%;
+            overflow-x: auto;
+            margin-top: 20px;
+        }
+
+        table {
+            width: 100%;
+            min-width: 700px;
+            border-collapse: collapse;
+        }
+
+        th, td {
+            padding: 15px 12px;
+            text-align: left;
+            border-bottom: 1px solid #e2e8f0;
+        }
+
+        th {
+            background: #eaf1f8;
+            color: #183b66;
+            font-size: 13px;
+            text-transform: uppercase;
+        }
+
+        tbody tr:hover {
+            background: #f8fafc;
+        }
+
+        .empty {
+            text-align: center;
+            padding: 35px;
+            color: #64748b;
+            background: #f8fafc;
+            border-radius: 10px;
+            margin-top: 20px;
+        }
+
+        .footer {
+            margin-top: 25px;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            flex-wrap: wrap;
+            gap: 12px;
+        }
+
+        @media (max-width: 600px) {
+            .container {
+                padding: 20px 15px;
+            }
+
+            h1 {
+                font-size: 23px;
+            }
+
+            .search-form {
+                flex-direction: column;
+            }
+
+            .search-form button {
+                width: 100%;
+            }
+        }
+    </style>
+</head>
+
+<body>
+
+<div class="container">
+
+    <div class="header">
+        <div>
+            <h1>Consumer Management</h1>
+            <p class="subtitle">
+                Search, view and manage registered electricity consumers.
+            </p>
+        </div>
+
+        <a class="btn back-btn" th:href="@{/}">
+            Dashboard
+        </a>
+    </div>
+
+    <!-- Success and Error Messages -->
+
+    <div class="message success"
+         th:if="${message}"
+         th:text="${message}">
+    </div>
+
+    <div class="message error"
+         th:if="${error}"
+         th:text="${error}">
+    </div>
+
+    <!-- Consumer Search -->
+
+    <form class="search-form"
+          th:action="@{/consumers/search}"
+          method="get">
+
+        <input
+            type="text"
+            name="query"
+            placeholder="Search by consumer name or meter number..."
+            th:value="${query}">
+
+        <button type="submit" class="search-btn">
+            Search Consumer
+        </button>
+
+    </form>
+
+    <!-- Consumer Table -->
+
+    <div class="table-wrapper"
+         th:if="${consumers != null and !#lists.isEmpty(consumers)}">
+
+        <table>
+
+            <thead>
+                <tr>
+                    <th>ID</th>
+                    <th>Consumer Name</th>
+                    <th>Mobile</th>
+                    <th>Meter Number</th>
+                    <th>Address</th>
+                    <th>Actions</th>
+                </tr>
+            </thead>
+
+            <tbody>
+
+                <tr th:each="consumer : ${consumers}">
+
+                    <td th:text="${consumer.id}"></td>
+
+                    <td th:text="${consumer.name}"></td>
+
+                    <td th:text="${consumer.mobile}"></td>
+
+                    <td th:text="${consumer.meterNumber}"></td>
+
+                    <td th:text="${consumer.address}"></td>
+
+                    <td>
+                        <a class="btn edit-btn"
+                           th:href="@{/consumers/{id}/edit(id=${consumer.id})}">
+                            Edit
+                        </a>
+                    </td>
+
+                </tr>
+
+            </tbody>
+
+        </table>
+
+    </div>
+
+    <!-- No Results -->
+
+    <div class="empty"
+         th:if="${consumers == null or #lists.isEmpty(consumers)}">
+
+        <h3>No Consumers Found</h3>
+
+        <p>
+            No matching consumer records found.
+            Try another name or meter number.
+        </p>
+
+    </div>
+
+    <div class="footer">
+
+        <span class="subtitle">
+            Electricity Bill Management System
+        </span>
+
+        <a class="btn back-btn" th:href="@{/consumers/new}">
+            + Register New Consumer
+        </a>
+
+    </div>
+
+</div>
+
+</body>
+</html>

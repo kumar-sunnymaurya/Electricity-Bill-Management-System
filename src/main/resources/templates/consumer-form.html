@@ -1,0 +1,41 @@
+<!DOCTYPE html>
+<html lang="en" xmlns:th="http://www.thymeleaf.org">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Consumer Registration</title>
+    <style>
+        body { font-family: Arial, sans-serif; background: #f1f5f9; margin: 0; padding: 30px; }
+        .card { max-width: 500px; margin: 30px auto; background: white; padding: 25px; border-radius: 12px; box-shadow: 0 4px 15px #0001; }
+        h1 { color: #053573; }
+        label { display: block; margin-top: 15px; font-weight: bold; }
+        input, textarea { width: 100%; box-sizing: border-box; padding: 11px; margin-top: 6px; border: 1px solid #cbd5e1; border-radius: 6px; }
+        button, .link { display: inline-block; margin-top: 20px; padding: 11px 16px; background: #155eef; color: white; border: 0; border-radius: 6px; text-decoration: none; cursor: pointer; }
+        .error { color: #8c1d1d; }
+    </style>
+</head>
+<body>
+<div class="card">
+    <h1>Consumer Registration</h1>
+    <p class="error" th:if="${error}" th:text="${error}"></p>
+
+    <form th:action="@{/consumers}" th:object="${consumer}" method="post">
+        <label>Consumer Name</label>
+        <input type="text" th:field="*{name}" required maxlength="100">
+
+        <label>Mobile Number</label>
+        <input type="tel" th:field="*{mobile}" required maxlength="15">
+
+        <label>Address</label>
+        <textarea th:field="*{address}" required maxlength="250"></textarea>
+
+        <label>Meter Number</label>
+        <input type="text" th:field="*{meterNumber}" required maxlength="50">
+
+        <button type="submit">Register Consumer</button>
+    </form>
+
+    <a class="link" th:href="@{/}">Back to Dashboard</a>
+</div>
+</body>
+</html>
